@@ -10,6 +10,7 @@ const v = join(process.cwd(), "src", "view") + "/";
 const esbuild = require("esbuild");
 const JS = esbuild.buildSync({
   entryPoints: [v + "main.ts"],
+  tsconfigRaw: {},
   bundle: true,
   format: "iife",
   write: false,
@@ -81,6 +82,157 @@ async function overflow(page) {
 }
 const engine = process.argv[2] || "chromium";
 const b = await browserFor(engine);
+async function androidPanel(lang, x, y) {
+  const p = await make(b, x, y, lang, { touch: true, scale: 2 });
+  const local = "w" + "24".padStart(32, "0");
+  try {
+    await p.waitForSelector(".liveDevice");
+    await p.evaluate((id) => {
+      test.devices = [[], [], [], [{
+        id, app: "org.android.emulator.window", title: "Android Emulator - Demo:5554",
+        width: 43, height: 130, visible: true,
+      }]];
+      test.overrides = { simulator: false };
+      const request = orca.plugin.request;
+      test.batches = [];
+      orca.plugin.request = async (op, data, o) => {
+        if (op === "screen.raise") {
+          test.overrides.shelved = false;
+          return { accepted: true };
+        }
+        if (op === "screen.read" && data.input.length) test.batches.push(data.input);
+        return request(op, data, o);
+      };
+    }, local);
+    await p.locator(".host").last().tap();
+    const card = p.locator("#devices .liveDevice");
+    await card.waitFor();
+    assert.equal(await card.count(), 1);
+    assert.equal(await card.locator("strong").textContent(), "Demo:5554");
+    assert.equal(await card.locator(".deviceSize").textContent(), lang === "ru" ? "Свёрнуто" : "Hidden");
+    assert.equal((await card.getAttribute("title")).includes("43 × 130"), false);
+    await card.tap();
+    await p.waitForSelector("#panel.live");
+    assert.equal(await p.locator("#remote").textContent(), "Demo:5554");
+    assert(await p.locator("#touchMode").isHidden());
+    const hit = async (fx, fy) => {
+      const area = await p.locator("#screen").boundingBox();
+      const xx = Math.round(area.x + area.width * fx), yy = Math.round(area.y + area.height * fy);
+      const old = await p.evaluate(() => test.batches.length);
+      await p.touchscreen.tap(xx, yy);
+      await p.waitForFunction((start) => test.batches.slice(start).flat().some(
+        (e) => e[0] === "b" && e[2] === 0,
+      ), old);
+      const seq = await p.evaluate((start) => test.batches.slice(start).flat(), old);
+      const hit = seq.findIndex((e) => e[0] === "b" && e[2] === 1);
+      assert(hit > 0);
+      assert.deepEqual(seq.filter(([kind]) => kind === "b"), [["b", 1, 1], ["b", 1, 0]]);
+      const [kind, px, py] = seq[hit - 1];
+      assert.equal(kind, "m");
+      assert(Math.abs(area.x + area.width * px / 32766 - xx) <= 1);
+      assert(Math.abs(area.y + area.height * py / 32766 - yy) <= 1);
+    };
+    await hit(0.13, 0.17);
+    // An iPad can receive a trackpad hover between a finger down and up.
+    // The tap belongs to the finger, regardless of earlier pointer position.
+    await p.evaluate(() => {
+      const stage = document.querySelector("#stage");
+      const canvas = document.querySelector("#screen");
+      stage.addEventListener("pointerdown", () => {
+        const r = canvas.getBoundingClientRect();
+        stage.dispatchEvent(new PointerEvent("pointermove", {
+          pointerType: "mouse", pointerId: 99, clientX: r.left + 5, clientY: r.top + 5,
+        }));
+      }, { once: true });
+    });
+    await hit(0.86, 0.84);
+    // Playwright's touchscreen emits full taps. Use a synthetic contact to
+    // separate a long hold from its release and exercise interruption.
+    await p.evaluate(() => {
+      const stage = document.querySelector("#stage");
+      const r = document.querySelector("#screen").getBoundingClientRect();
+      test.batches = [];
+      test.contact = (type, fraction = 0.5) => {
+        const original = stage.setPointerCapture;
+        stage.setPointerCapture = () => {};
+        try {
+          stage.dispatchEvent(new PointerEvent(type, {
+            pointerId: 91, pointerType: "touch", clientX: r.left + fraction * r.width,
+            clientY: r.top + r.height / 2, cancelable: true,
+          }));
+        } finally {
+          stage.setPointerCapture = original;
+        }
+      };
+      test.contact("pointerdown");
+    });
+    await p.waitForFunction(() => test.batches.flat().some(([k, , down]) => k === "b" && down));
+    await p.evaluate(() => {
+      const stage = document.querySelector("#stage");
+      const r = document.querySelector("#screen").getBoundingClientRect();
+      const nearEdge = { clientX: r.left + 2, clientY: r.top + 2 };
+      stage.dispatchEvent(new WheelEvent("wheel", { ...nearEdge, deltaY: 40 }));
+      stage.dispatchEvent(new PointerEvent("pointermove", {
+        ...nearEdge, pointerId: 92, pointerType: "mouse",
+      }));
+      test.contact("pointermove", 0.7);
+      test.contact("pointerup", 0.7);
+    });
+    await p.waitForFunction(() => test.batches.flat().some(([k, , down]) => k === "b" && !down));
+    const drag = await p.evaluate(() => test.batches.flat());
+    assert.deepEqual(drag.filter(([k]) => k === "b"), [["b", 1, 1], ["b", 1, 0]]);
+    assert(!drag.some(([k]) => k === "w"));
+    const moves = drag.filter(([k]) => k === "m");
+    assert(Math.abs(moves[0][1] / 32766 - 0.5) < 0.01);
+    assert(Math.abs(moves.at(-1)[1] / 32766 - 0.7) < 0.01);
+    await p.evaluate(() => {
+      test.batches = [];
+      test.contact("pointerdown");
+      test.contact("pointercancel");
+    });
+    await p.waitForFunction(() => test.batches.flat().some(([k]) => k === "reset"));
+    await p.waitForTimeout(100);
+    assert(!await p.evaluate(() => test.batches.flat().some(([k]) => k === "b")));
+    await p.tap("#more");
+    await hit(0.45, 0.60);
+    await p.tap("#fit");
+    await p.evaluate(() => { test.overrides.shelved = true; });
+    await p.waitForSelector("#retry");
+    await p.tap("#retry");
+    await p.waitForSelector("#panel.live");
+    assert.equal(await p.evaluate(() => test.session), 1);
+    for (const [reason, hint] of [
+      ["denied", lang === "ru" ? "универсальный доступ" : "Accessibility"],
+      ["video", "2.2.4"],
+      ["offline", lang === "ru" ? "Этот Mac в Orca" : "This Mac in Orca"],
+      ["gone", lang === "ru" ? "Симулятор закрыт" : "simulator is closed"],
+    ]) {
+      await p.evaluate((reason) => {
+        test.overrides = { simulator: false, status: "error", reason, frames: [] };
+      }, reason);
+      await p.waitForSelector("#failureSign");
+      const message = await p.locator("#detail").textContent();
+      assert(message.includes(hint), message);
+      assert(!message.includes("Bridge"), message);
+      await p.evaluate(() => { test.overrides = { simulator: false }; });
+      await p.tap("#retry");
+      if (reason !== "gone") await p.waitForSelector("#panel.live");
+    }
+    await p.waitForSelector("#library");
+    const report = await p.evaluate(() => ({
+      targets: test.calls.filter(([op]) => op === "screen.open").map(([, d]) => [d.host, d.window]),
+      launch: test.calls.some(([op]) => op === "library.launch"), peak: test.peak,
+    }));
+    assert(report.targets.length > 1 && report.targets.every(([mac, id]) => mac === "local" && id === local));
+    assert(!report.launch);
+    assert.equal(report.peak, 1);
+    assert.deepEqual(p.errors, []);
+    console.log("PASS Android", lang, x);
+  } finally {
+    await p.close();
+  }
+}
+
 async function recovery() {
   const p = await make(b, 456, 974, "en", { touch: true });
   try {
@@ -319,7 +471,7 @@ try {
       [1300, 974, "en"],
     ]
       .map(g)
-      .concat(recovery(), bridgeDrop()),
+      .concat(recovery(), bridgeDrop(), androidPanel("ru", 494, 973), androidPanel("en", 376, 820)),
   );
   for (const r of results)
     if (r.status === "rejected") {

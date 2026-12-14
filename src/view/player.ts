@@ -1,8 +1,8 @@
-import { appleSimulator, localHost } from "../protocol.ts";
+import { androidEmulator, appleSimulator, localHost } from "../protocol.ts";
 import { panelError, temporary } from "./replies.ts";
 import { Pacing, type Priority } from "./pacing.ts";
 import type { PictureBatch, Watch } from "../protocol.ts";
-import { t, errorText, type Label } from "./i18n.ts";
+import { t, connectionText, deviceTitle, type Label } from "./i18n.ts";
 import { $, btn, label, icon } from "./icons.ts";
 import { prefs } from "./shelf.ts";
 import { Controller } from "./input.ts";
@@ -25,6 +25,7 @@ export class Player {
   private screen = $<HTMLCanvasElement>("screen");
   private info = new Telemetry();
   private timer?: number;
+  private restoring?: number;
   private video?: Video;
   private live = false;
   private target?: Destination;
@@ -133,6 +134,7 @@ export class Player {
     this.expanding = false;
     this.presenting = false;
     window.clearTimeout(this.timer);
+    this.clearRestore();
     const s = this.session;
     this.session = undefined;
     this.live = false;
@@ -164,7 +166,8 @@ export class Player {
     const name = ref.app?.name ?? t("desktop");
     const art = $("remoteIcon");
     art.replaceChildren(ref.app ? image(ref.app.name, ref.image) : icon("monitor"));
-    $("remote").textContent = ref.app?.simulator && ref.window?.title ? ref.window.title : name;
+    $("remote").textContent =
+      ref.app?.simulator && ref.window?.title ? deviceTitle(ref.app.id, ref.window.title) : name;
     $("remote").title = ref.window?.title ?? name;
   }
   translate() {
@@ -199,16 +202,13 @@ export class Player {
       ? t("sleeping")
       : this.presenting
         ? t("returnTip")
-        : this.message === "gone" && ref.app?.simulator
-          ? t("simGone")
-          : this.message === "denied" && ref.mac.id === localHost
-            ? t("localRights")
-            : this.message
-              ? errorText(this.message)
-              : "";
+        : this.message
+          ? connectionText(this.message, ref.mac.id, ref.app?.id)
+          : "";
+    btn("retry").disabled = this.restoring !== undefined;
     btn("retry").hidden = !this.message && !(held && this.state?.control);
     btn("retry").textContent = held
-      ? t("show")
+      ? t(this.restoring !== undefined ? "restoring" : "show")
       : this.message === "gone"
         ? t(ref.app?.simulator ? "backToApps" : "open")
         : t("retry");
@@ -237,15 +237,33 @@ export class Player {
     } else toast(t("expandError"));
     this.status();
   }
+  private clearRestore() {
+    window.clearTimeout(this.restoring);
+    this.restoring = undefined;
+  }
   private retry() {
     if (!this.target) return;
     if (this.state?.shelved && this.session) {
+      if (this.restoring !== undefined) return;
+      const d = this.target, turn = this.epoch;
+      const done = () => {
+        if (turn !== this.epoch || !this.state?.shelved) return;
+        this.clearRestore();
+        if (d.app?.id === androidEmulator && d.mac.id === localHost && !document.hidden)
+          this.connect(d);
+        else {
+          this.status();
+          toast(t("blocked"));
+        }
+      };
+      this.restoring = window.setTimeout(done, 2400);
+      this.status();
       void orca.plugin
         .request("screen.raise", { session: this.session })
         .then(({ accepted }) => {
-          if (!accepted) toast(t("blocked"));
+          if (!accepted) done();
         })
-        .catch(() => toast(t("blocked")));
+        .catch(done);
       return;
     }
     if (this.message === "gone") this.library.reconnect(this.target);
@@ -287,7 +305,7 @@ export class Player {
     $("player").hidden = false;
     $("library").hidden = true;
     $("panel").classList.add("watching");
-    this.info.reset();
+    this.info.reset(d.mac.id === localHost);
     this.translate();
     const turn = this.epoch,
       host = d.mac.id;
@@ -441,7 +459,7 @@ export class Player {
         if (reply.notices > notices) {
           notices = reply.notices;
           this.controls.cancel();
-          toast(errorText(reply.notice));
+          toast(connectionText(reply.notice, d.mac.id, d.app?.id));
         }
         const changed =
           !!reply.presenting !== this.presenting ||
@@ -452,11 +470,16 @@ export class Player {
         this.presenting = !!reply.presenting;
         const paused = this.presenting || reply.shelved;
         if (changed) {
+          if (!reply.shelved) this.clearRestore();
           if (paused) {
             this.controls.cancel();
             video.invalidate();
           }
-          this.controls.configure(reply.simulator, reply.control && !paused);
+          this.controls.configure(
+            reply.simulator && d.app?.id !== androidEmulator,
+            reply.control && !paused,
+            d.app?.id === androidEmulator,
+          );
           lastImage = now();
           gaps = 0;
           this.status();

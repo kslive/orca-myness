@@ -43,6 +43,7 @@ function graph(title: Label, series: number[], color: string, value: string) {
   return box;
 }
 export class Telemetry {
+  private local = false;
   private start = performance.now();
   private previous = 0;
   private bytes = 0;
@@ -62,7 +63,8 @@ export class Telemetry {
     btn("telemetry").setAttribute("aria-expanded", String(show));
     this.paint();
   }
-  reset() {
+  reset(local = false) {
+    this.local = local;
     this.start = this.previous = performance.now();
     this.samples = [];
     this.rpcs = [];
@@ -144,7 +146,7 @@ export class Telemetry {
       item.append(el("small", "", t(name)), el("b", "", value));
       metrics.append(item);
     };
-    add("network", v.ms ? v.ms + " " + t("ms") : "—");
+    add(this.local ? "localLink" : "network", v.ms ? v.ms + " " + t("ms") : "—");
     add("time", duration(Math.floor((performance.now() - this.start) / 1000)));
     add("received", String(s.received));
     add("traffic", unit(s.bytes / 1e6) + " " + t("mb"));
@@ -156,7 +158,7 @@ export class Telemetry {
       el("small", "chartTitle", t("chart")),
       root,
       metrics,
-      el("p", "chartHint", t("explain")),
+      el("p", "chartHint", t(this.local ? "localExplain" : "explain")),
     );
   }
 }

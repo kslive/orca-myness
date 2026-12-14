@@ -1,4 +1,4 @@
-import type { Quality } from "../protocol.ts";
+import { androidEmulator, isSimulator, localHost, type Quality, type RemoteWindow } from "../protocol.ts";
 const words = {
   thisMac: ["Этот Mac", "This Mac"],
   activeSims: ["Открытые симуляторы", "Running simulators"],
@@ -8,12 +8,27 @@ const words = {
     "This simulator is closed. It will reappear when it’s running.",
   ],
   localRights: [
-    "В настройках Myness на этом Маке разреши запись экрана и управление.",
-    "In Myness settings on this Mac, allow screen recording and accessibility.",
+    "На основном Маке открой «Конфиденциальность и безопасность». Разреши Myness запись экрана и универсальный доступ.",
+    "On the main Mac, open Privacy & Security. Allow screen recording and Accessibility for Myness.",
   ],
   localOffline: [
     "Открой Myness на основном Маке и включи «Этот Mac в Orca».",
     "Open Myness on your main Mac and enable “This Mac in Orca”.",
+  ],
+  staged: ["Свёрнуто", "Hidden"],
+  restoring: ["Возвращаю окно…", "Restoring window…"],
+  localAndroid: [
+    "Проверь, что на основном Маке открыта Myness 2.2.4 или новее. Если окно эмулятора скрыто, разверни его и повтори.",
+    "Check that Myness 2.2.4 or later is open on your main Mac. If the emulator is hidden, bring it forward and try again.",
+  ],
+  remoteAndroid: [
+    "На выбранном Маке разверни окно эмулятора и проверь версию Myness Bridge. Для Android нужна версия 2.2.4 или новее.",
+    "Bring the emulator forward on the selected Mac and check Myness Bridge. Android requires version 2.2.4 or later.",
+  ],
+  localLink: ["До Myness", "Myness RTT"],
+  localExplain: [
+    "Отклик Orca учитывает путь от этого устройства до Мака. Отклик Myness измеряется внутри Мака. На неподвижном экране кадров меньше.",
+    "Orca response includes the trip from this device to the Mac. Myness RTT measures the connection inside the Mac. Still images need fewer frames.",
   ],
   anotherDevice: ["Другой симулятор", "Switch simulator"],
   online: ["в сети", "online"],
@@ -40,7 +55,7 @@ const words = {
   desktop: ["Рабочий стол", "Desktop"],
   desktopNote: ["Весь экран", "Full display"],
   sims: ["Симуляторы", "Simulators"],
-  simNote: ["Устройства iOS", "iOS devices"],
+  simNote: ["Устройства iOS и Android", "iOS and Android devices"],
   devices: ["Устройства", "Devices"],
   apps: ["Приложения", "Applications"],
   machine: ["Mac", "Mac"],
@@ -288,6 +303,29 @@ export const errorText = (code?: string) =>
       "covered",
     ].find((v) => v === code) ?? "rejected") as Label,
   );
+// A local session uses the installed Myness app over local IPC. A network
+// or Bridge hint is only useful for a paired Mac.
+export function connectionText(code: string | undefined, host?: string, app?: string) {
+  const local = host === localHost;
+  if (code === "gone" && isSimulator(app)) return t("simGone");
+  if (local && code === "denied") return t("localRights");
+  if (app === androidEmulator && code === "video")
+    return t(local ? "localAndroid" : "remoteAndroid");
+  if (local && code === "offline") return t("localOffline");
+  return errorText(code);
+}
+
+export function deviceTitle(app: string, title: string) {
+  return app === androidEmulator ? title.replace(/^Android Emulator - (?=.+)/, "") : title;
+}
+
+export function windowLabel(app: string, w: RemoteWindow) {
+  // Stage Manager can temporarily report the size of the thumbnail.
+  if (app === androidEmulator && (!w.visible || Math.min(w.width, w.height) < 120))
+    return t("staged");
+  return (w.visible ? "" : t("hidden") + "  ·  ") + w.width + " × " + w.height;
+}
+
 export function quantity(count: number) {
   if (locale) return count + (count === 1 ? " window" : " windows");
   const mod = count % 10,

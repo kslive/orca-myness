@@ -3,7 +3,7 @@ import { panelError, temporary } from "./replies.ts";
 import { updateStatus, visibleApps, windows, type RunningDevice } from "./activity.ts";
 import type { Host, Mac, AppInfo, Catalog, RemoteWindow, Result, Spec } from "../protocol.ts";
 import { $, btn, el, label, icon, action, type Glyph } from "./icons.ts";
-import { t, quantity, errorText, type Label } from "./i18n.ts";
+import { t, quantity, connectionText, deviceTitle, windowLabel, type Label } from "./i18n.ts";
 import { type Sheet, row, note, message, button, toast, heading } from "./ui.ts";
 import {
   sections,
@@ -274,8 +274,10 @@ export class Library {
       const key = group(d);
       const n = (numbers.get(key) ?? 0) + 1;
       numbers.set(key, n);
-      const name = ((keys.get(key) ?? 0) > 1 ? n + " · " : "") + (w.title || d.app.name);
-      const title = name + " · " + d.mac.name + " · " + w.width + " × " + w.height;
+      const name = ((keys.get(key) ?? 0) > 1 ? n + " · " : "") +
+        (deviceTitle(d.app.id, w.title) || d.app.name);
+      const size = windowLabel(d.app.id, w);
+      const title = name + " · " + d.mac.name + " · " + size;
       const item = original.get(w.id) ?? action("liveDevice", title, () => {});
       item.dataset.key = w.id;
       item.dataset.color = String(this.all.findIndex((mac) => mac.id === d.mac.id) % 4);
@@ -288,7 +290,7 @@ export class Library {
         detail.append(
           el("i", "led"),
           el("span", "hostName", d.mac.name),
-          el("span", "deviceSize", w.width + " × " + w.height),
+          el("span", "deviceSize", size),
         );
         body.append(el("strong", "", name), detail);
         item.replaceChildren(badge, body);
@@ -309,8 +311,8 @@ export class Library {
       frag.append(heading(mac.name + "  ·  " + quantity(matches.length)));
       matches.forEach((d, i) => {
         const w = d.window;
-        const title = w.title || d.app.name;
-        const detail = [d.app.name, w.width + " × " + w.height].join("  ·  ");
+        const title = deviceTitle(d.app.id, w.title) || d.app.name;
+        const detail = [d.app.name, windowLabel(d.app.id, w)].join("  ·  ");
         const wrap = el("div", "windowRow");
         const choose = row(title, "device", () => this.show(d), detail);
         if (matches.filter(({ window }) => window.title === w.title).length > 1)
@@ -489,13 +491,7 @@ export class Library {
       $("empty"),
       zero ? "stack" : "warning",
       zero ? t("noMacs") : t("error"),
-      zero
-        ? t("pairHint")
-        : this.mac?.id === localHost && code === "denied"
-          ? t("localRights")
-          : this.mac?.id === localHost && code === "offline"
-            ? t("localOffline")
-            : errorText(code),
+      zero ? t("pairHint") : connectionText(code, this.mac?.id),
       t("retry"),
       () => this.refresh(),
     );
@@ -817,7 +813,7 @@ export class Library {
       }
       toast(t("sent"));
     } catch (error) {
-      toast(errorText(String(error)));
+      toast(connectionText(String(error), host, a.id));
     } finally {
       this.closing = false;
       this.cached.delete(host);
@@ -911,7 +907,7 @@ export class Library {
       this.picker(mac, { ...a, active: true, count: list.length }, list);
     } catch (error) {
       if (!cancelled())
-        message(sheet.body, "warning", t("error"), errorText(String(error)), t("back"), () =>
+        message(sheet.body, "warning", t("error"), connectionText(String(error), host, a.id), t("back"), () =>
           this.sheet.close(),
         );
     } finally {
@@ -923,9 +919,9 @@ export class Library {
     const again = () => this.picker(mac, a, list);
     body.append(note(mac.name + "  ·  " + a.name + "  ·  " + quantity(list.length)));
     for (const w of list) {
-      const title = w.title || t("untitled"),
+      const title = deviceTitle(a.id, w.title) || t("untitled"),
         box = el("div", "windowRow");
-      const detail = (w.visible ? "" : t("hidden") + "  ·  ") + w.width + " × " + w.height;
+      const detail = windowLabel(a.id, w);
       const card = row(
         title,
         a.simulator ? "device" : "windows",

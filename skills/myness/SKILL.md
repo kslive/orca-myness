@@ -11,6 +11,8 @@ On the controller, `python3 scripts/status.py --active` lists the active device 
 
 ## Hand off a build
 
+- For a standalone Android Emulator, match the active window on the build Mac, including its port suffix when device names repeat. A hidden tile can restore that window from Stage Manager. If it restarted, return to the gallery and choose the new window. Never substitute another device or a full desktop.
+- For **This Mac** check local sharing, screen recording and Accessibility in Myness on the controller. A remote build Mac uses Bridge. Use host version 2.2.4 or later to restore Android windows and align touches with the emulator display.
 - Viewing an existing build never requires booting a device. Don't enumerate installed devices, create an emulator or restart a Simulator to make an entry appear.
 - For an explicit build-and-run request, use the project's normal destination on the build Mac. Keep the requested device's window open after the build. Don't interrupt the user's other sessions.
 - Point the user to **Orca → Myness → the build Mac → the running device tile**. The gallery updates automatically. If two devices have the same title, distinguish them by their size, app or position in the picker. Ask if they are still ambiguous.

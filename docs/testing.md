@@ -22,6 +22,9 @@ Use a demo workspace and a test app with no personal content. Open two different
 | Change Macs quickly | A late response cannot replace the new library. Opening a tile uses that Mac and that window. |
 | Start and close one more simulator | Its tile appears and disappears without a refresh. The viewer can disconnect without closing the device. |
 | Tap, double tap, hold and swipe | Check the receiving app's events, including the final release. A tap marker on the viewer confirms only local input. |
+| Android on This Mac | Tap the active standalone device, including a window in Stage Manager. Check the device name, hidden state and restoration in the list and picker. A denied permission on the main Mac should identify Myness. |
+| Pointer accuracy | In a test build, tap a grid at fit and zoom, then hover the trackpad during a finger tap. Check the Android coordinates and one primary click per tap. Confirm a long press stays down until release and that pinch zoom sends no extra clicks. |
+| Restart a device | Reuse the old title with a new window ID. The old session should end and offer to return to the library. It must not open another device. |
 | Pinch, rotate and pan in Touch mode | In iOS Simulator, verify two contact points in the running app. A third finger or a cancelled gesture must release held input. Zoom mode changes the local view. |
 | Switch to full screen and back | Keep one stream and one input target. Check portrait, landscape, a split pane and a folded or unfolded phone. |
 | Lock the controller | Sharing its own desktop stops. A paired remote Mac can still work if the Orca host stays awake and connected. |

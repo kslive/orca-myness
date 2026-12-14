@@ -13,20 +13,26 @@ Control a Mac app, a running simulator or a whole desktop inside Orca. Start a b
 3. In **Orca → Settings → Plugins**, look for **Myness** by **kslive** in **Community**. You can also install this release directly from GitHub with the Orca CLI.
 
 ```sh
-orca plugin install kslive/orca-myness --ref v2.1.2 --json
+orca plugin install kslive/orca-myness --ref v2.1.3 --json
 ```
 
 Review the publisher, version and access. If Orca asks for approval, use the exact fingerprint in its response. The plugin runs a trusted Node worker as your account to launch the helpers bundled with Myness. Only install it in a workspace you trust.
 
 Open **Myness** in Orca's plugins. Use the same workspace on your phone or tablet. If you already have a folder install (`local.myness`), disable that copy before enabling `kslive.myness` to avoid duplicate panels.
 
-Use Orca 1.4.291 or newer on the controller. For two-finger gestures in iOS Simulator, use Myness 2.2.1 or newer. Android Emulator windows on a remote Mac require Bridge 2.2 or newer and use pointer input.
+Use Orca 1.4.291 or newer on the controller. For two-finger gestures in iOS Simulator, use Myness 2.2.1 or newer. For Android Emulator, use Myness 2.2.4 or later on the controller and the matching Bridge version on a remote build Mac.
+
+### Android on the main Mac
+
+Open Myness on the Mac that runs Orca. Enable **This Mac in Orca** and allow screen recording and Accessibility for **Myness**. On a phone or tablet, select **This Mac** and tap the running device. If Stage Manager moved the window into the strip, tap its **Hidden** tile to bring it back.
+
+If a build moved to a different emulator, go back and select its new tile. A retry stays with the original window. Disconnecting leaves the emulator running.
 
 ## Use it
 
 - **Live devices** appear automatically. Select the build Mac first. Only devices running on that Mac appear in the panel. When an agent starts another simulator, its window appears alongside existing devices. Closing a device removes its tile. There is no boot menu.
 - Choose a Mac to browse its apps. Filter, search, switch between grid and list or pin a favorite. Open an app to launch it or pick one of its existing windows. The Desktop button streams the entire display.
-- Tap, hold, drag, swipe or double-tap in iOS Simulator. In **Touch** mode, two fingers can pan, pinch and rotate using Simulator's own input conventions. Switch to **Zoom** to enlarge the video instead. A standalone Android Emulator window uses pointer input. Its host needs Myness 2.2 or newer.
+- Tap, hold, drag, swipe or double-tap in iOS Simulator. In **Touch** mode, two fingers can pan, pinch and rotate using Simulator's own input conventions. Switch to **Zoom** to enlarge the video instead. In a standalone Android Emulator window, tap, hold and drag use primary pointer input. Use two fingers to zoom the video.
 - Start with **Auto** quality. Use the telemetry button to inspect decoded frame rate, bitrate, round-trip times, frame size and skipped frames. Adjust quality in the viewer. Expand where supported by your Orca client.
 - **Disconnect** leaves the app running. **Close Window** targets just one window. **Quit App** sends a normal quit request. Save dialogs remain on the host.
 

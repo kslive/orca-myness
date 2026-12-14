@@ -244,7 +244,7 @@ export class Sheet {
     toggler.setAttribute("role", "switch");
     toggler.setAttribute("aria-checked", String(prefs.motion));
     toggler.append(el("span", "toggle"));
-    const meta = el("div", "about", "Myness  ·  2.1.2");
+    const meta = el("div", "about", "Myness  ·  2.1.3");
     body.append(heading(t("language")), lang, heading(t("quality")), quality, hint, toggler, meta);
   }
 }

@@ -62,6 +62,9 @@ export class Controller {
     window.setTimeout(() => ring.remove(), 150);
   }
   private simulator = false;
+  private android = false;
+  private anchor?: Point;
+  private hold?: number;
   private panOnly = false;
   private writable = false;
   private mouse = new Set<number>();
@@ -109,9 +112,8 @@ export class Controller {
     this.keys.clear();
     this.mouse.clear();
     this.touches.clear();
+    this.endContact();
     this.scrollX = this.scrollY = 0;
-    this.start = undefined;
-    this.dragging = false;
     this.events = this.live && this.writable ? [["reset"]] : [];
     if (this.events.length) this.onAction?.("reset");
     this.mods = 0;
@@ -119,7 +121,7 @@ export class Controller {
   }
   disconnect() {
     this.onAction = undefined;
-    this.live = this.writable = this.panOnly = this.simulator = false;
+    this.live = this.writable = this.panOnly = this.simulator = this.android = false;
     this.reset();
     this.typing(false);
     this.field.value = "";
@@ -129,8 +131,9 @@ export class Controller {
     byId("fit").textContent = "100%";
     this.enableButtons(false);
   }
-  configure(sim: boolean, allowed: boolean) {
-    if (this.simulator !== sim || this.writable !== allowed) {
+  configure(sim: boolean, allowed: boolean, android = false) {
+    if (this.simulator !== sim || this.writable !== allowed || this.android !== android) {
+      this.android = android;
       this.reset();
       this.writable = allowed;
       this.simulator = sim;
@@ -207,20 +210,28 @@ export class Controller {
       return;
     return { x: clamp((x - r.left) / r.width, 0, 1), y: clamp((y - r.top) / r.height, 0, 1) };
   }
-  private move({ x, y }: Point, drag = false) {
-    const r = this.canvas.getBoundingClientRect();
-    if (
-      !r.width ||
-      !r.height ||
-      (!drag && (x < r.left || x > r.right || y < r.top || y > r.bottom))
-    )
-      return false;
-    this.queue([
-      "m",
-      Math.round(32766 * clamp((x - r.left) / r.width, 0, 1)),
-      Math.round(32766 * clamp((y - r.top) / r.height, 0, 1)),
-    ]);
+  private position(p: Point) {
+    this.queue(["m", Math.round(32766 * p.x), Math.round(32766 * p.y)]);
+  }
+  private move(p: Point, drag = false) {
+    const point = this.normalized(p, drag);
+    if (!point) return false;
+    this.position(point);
     return true;
+  }
+  private endContact() {
+    window.clearTimeout(this.hold);
+    this.hold = undefined;
+    this.anchor = this.start = undefined;
+    this.dragging = false;
+  }
+  private pressContact() {
+    if (!this.anchor || this.dragging || this.panOnly || this.touches.size !== 1) return;
+    this.dragging = true;
+    // Keep the intended position and press in the same request. A hover
+    // update from a trackpad or a dropped poll must not redirect a tap.
+    this.position(this.anchor);
+    this.queue(["b", 1, 1]);
   }
   private scroll(y: number, x: number) {
     this.scrollY += clamp(y, -3600, 3600);
@@ -242,7 +253,10 @@ export class Controller {
     const p = { x: e.clientX, y: e.clientY };
     const s = this.stage;
     const point = this.normalized(p);
-    if (!point || (e.pointerType !== "touch" && !button(e))) return;
+    if (!point) return;
+    if (e.pointerType === "touch") {
+      if (this.mouse.size) return;
+    } else if (!button(e) || this.touches.size || this.contacts.size) return;
     try {
       s.setPointerCapture(e.pointerId);
     } catch {
@@ -255,16 +269,20 @@ export class Controller {
       e.preventDefault();
       return;
     }
-    if (!this.touches.size && !this.panOnly) this.move(p);
     if (e.pointerType === "touch") {
+      if (this.android && !this.panOnly) this.showContact(e);
       this.touches.set(e.pointerId, p);
       if (this.touches.size === 1) {
         this.start = p;
+        this.anchor = point;
         this.time = Date.now();
+        // Let two fingers start a local zoom. A held Android touch is
+        // a real primary press, never the desktop secondary-click shortcut.
+        if (this.android && !this.panOnly)
+          this.hold = window.setTimeout(() => this.pressContact(), 50);
       } else {
         if (this.dragging) this.queue(["b", 1, 0]);
-        this.dragging = false;
-        this.start = undefined;
+        this.endContact();
       }
     } else {
       this.mouse.add(e.pointerId);
@@ -278,6 +296,7 @@ export class Controller {
     if (!this.live) return;
     const p = { x: e.clientX, y: e.clientY };
     if (e.pointerType !== "touch") {
+      if (this.touches.size || this.contacts.size) return;
       this.move(p, e.buttons !== 0);
       return;
     }
@@ -289,6 +308,7 @@ export class Controller {
     }
     const from = this.touches.get(e.pointerId);
     if (!from) return;
+    if (this.android && !this.panOnly) this.showContact(e);
     this.touches.set(e.pointerId, p);
     if (this.touches.size === 2) {
       const other = Array.from(this.touches.values()).find((item) => item !== p)!;
@@ -313,10 +333,7 @@ export class Controller {
       this.layout();
       return;
     }
-    if (!this.dragging && length(p, this.start) > 5) {
-      this.dragging = true;
-      this.queue(["b", 1, 1]);
-    }
+    if (!this.dragging && length(p, this.start) > 5) this.pressContact();
     if (this.dragging) this.move(p, true);
   }
   private up(e: PointerEvent) {
@@ -328,14 +345,17 @@ export class Controller {
         return;
       }
       if (!this.touches.delete(e.pointerId)) return;
-      if (this.start && !this.panOnly) {
+      this.hideContact(e.pointerId);
+      if (this.anchor && !this.panOnly) {
         if (this.dragging) {
           this.move({ x: e.clientX, y: e.clientY }, true);
           this.queue(["b", 1, 0]);
-        } else this.click(Date.now() - this.time >= 520 ? 3 : 1);
+        } else {
+          this.position(this.anchor);
+          this.click(!this.android && Date.now() - this.time >= 520 ? 3 : 1);
+        }
       }
-      this.dragging = false;
-      this.start = undefined;
+      this.endContact();
     } else if (button(e) && this.mouse.delete(e.pointerId)) {
       this.move({ x: e.clientX, y: e.clientY }, true);
       this.queue(["b", button(e), 0]);
@@ -399,7 +419,12 @@ export class Controller {
     s.addEventListener(
       "wheel",
       (e) => {
-        if (!this.live || !this.move({ x: e.clientX, y: e.clientY })) return;
+        if (!this.live) return;
+        if (this.touches.size || this.contacts.size) {
+          e.preventDefault();
+          return;
+        }
+        if (!this.move({ x: e.clientX, y: e.clientY })) return;
         e.preventDefault();
         if (e.ctrlKey)
           this.zoom(this.scale * Math.exp(-e.deltaY * 0.01), { x: e.clientX, y: e.clientY });
