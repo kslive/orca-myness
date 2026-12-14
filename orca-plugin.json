@@ -1,0 +1,43 @@
+{
+  "manifestVersion": 2,
+  "id": "myness",
+  "name": "Myness",
+  "version": "2.1.2",
+  "description": "Приложения, симуляторы и экраны подключённых Маков в Orca. Stream apps, simulators and desktops from your paired Macs.",
+  "engines": {
+    "orca": ">=1.4.291"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "main",
+        "title": "Myness",
+        "icon": {
+          "path": "M3 3.5h18a1 1 0 0 1 1 1V16a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z M8 21h8 M12 17v4 M7 11l5-3 5 3"
+        },
+        "entry": "src/view/index.html"
+      }
+    ],
+    "settings": [
+      {
+        "key": "language",
+        "title": "Language / Язык",
+        "type": "string",
+        "default": "auto",
+        "enum": ["auto", "en", "ru"],
+        "enumLabels": ["Match Orca / Как в Orca", "English", "Русский"]
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "settings:own"
+    },
+    {
+      "kind": "storage:own"
+    }
+  ]
+}

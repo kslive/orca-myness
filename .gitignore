@@ -1,0 +1,17 @@
+node_modules/
+.orca/
+.DS_Store
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.log
+*.mobileprovision
+*.local
+*.backup
+__pycache__/
+.idea/
+.vscode/
+playwright-report/
+test-results/

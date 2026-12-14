@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Myness</title>
+    <link rel="stylesheet" href="ui/orca-ui.css" />
+    <link rel="stylesheet" href="view.css" />
+  </head>
+  <body>
+    <main id="panel" class="boot">
+      <section id="library">
+        <header class="mast mast-library">
+          <div class="identity">
+            <svg id="mark" viewBox="0 0 100 100" aria-hidden="true">
+              <defs>
+                <linearGradient id="l1" x2=".4" y2="1">
+                  <stop stop-color="#4f3db4" />
+                  <stop offset="1" stop-color="#b39aff" />
+                </linearGradient>
+                <linearGradient id="l2" x2=".25" y2="1">
+                  <stop stop-color="#ebe4ff" />
+                  <stop offset=".43" stop-color="#b6a2ff" />
+                  <stop offset="1" stop-color="#6c55df" />
+                </linearGradient>
+              </defs>
+              <path
+                fill="url(#l1)"
+                d="M0 80C10 67 15.3 26.1 27 19.6C30 18.1 38 25 40 31C29 32 32 81.5 0 80Z"
+              />
+              <path
+                fill="url(#l2)"
+                d="M33 18C46 18 47 57 58 63C55 69 52 73 46 73C32 73 35 32 27 19.6C28.8 18.6 30.8 18 33 18Z"
+              />
+              <path
+                fill="url(#l1)"
+                d="M46 73C56 64 57 26 68 19.6C70 18.6 78 24 81 30C71 39 66 73 46 73Z"
+              />
+              <path
+                fill="url(#l2)"
+                d="M74 18C91 18 84 65 100 80C70 85 77 35 68 19.6C69.8 18.6 71.8 18 74 18Z"
+              />
+            </svg>
+            <h1>Myness</h1>
+          </div>
+          <span class="presence"><i class="led"></i><span id="summary"></span></span>
+          <button id="refresh" class="ib" data-g="refresh" data-tip="refresh"></button>
+          <button id="settings" class="ib" data-g="settings" data-tip="settings"></button>
+        </header>
+        <div id="macBar">
+          <nav id="hosts" data-tip="selectMac"></nav>
+        </div>
+        <div id="scroll" tabindex="-1">
+          <div id="home">
+            <div class="quick">
+              <button id="desktop" class="launch desk">
+                <span class="tile-graphic"></span>
+                <span class="tile-label"
+                  ><strong data-text="desktop"></strong><small id="deskHint"></small></span
+                ><i data-g="arrow"></i>
+              </button>
+              <button id="sim" class="launch sim">
+                <span class="tile-graphic"></span>
+                <span class="tile-label"
+                  ><strong data-text="sims"></strong><small id="simHint"></small></span
+                ><i data-g="arrow"></i>
+              </button>
+            </div>
+            <div id="devices" role="group" data-tip="activeSims" hidden></div>
+            <div class="catalogTools">
+              <div class="searchline">
+                <div class="query">
+                  <i data-g="search"></i
+                  ><input
+                    id="query"
+                    type="text"
+                    inputmode="search"
+                    autocapitalize="off"
+                    autocomplete="off"
+                    spellcheck="false"
+                    maxlength="124"
+                  />
+                  <kbd id="key">⌘K</kbd
+                  ><button id="clear" class="ib" data-g="close" data-tip="clear" hidden></button>
+                </div>
+                <button id="categories" class="ib" data-g="sliders" data-tip="category"></button>
+                <button id="view" class="ib"></button>
+              </div>
+              <div id="filters" role="group" data-tip="apps"></div>
+            </div>
+            <div id="catalog"></div>
+          </div>
+          <section id="empty" class="centered" role="status" hidden></section>
+          <div id="skeleton" aria-hidden="true">
+            <div></div>
+            <i></i><i></i><i></i><i></i>
+          </div>
+        </div>
+      </section>
+      <section id="player" hidden>
+        <header id="liveTop" class="mast">
+          <button id="leave" class="ib" data-g="back" data-tip="backToApps"></button>
+          <span id="remoteIcon"></span>
+          <div class="idtext">
+            <strong id="remote"></strong><small><i class="led"></i><span id="status"></span></small>
+          </div>
+          <button id="expand" class="ib" data-g="expand" data-tip="expand" hidden></button>
+          <button id="options" class="ib" data-g="more" data-tip="more"></button>
+          <button id="disconnect" class="ib" data-g="power" data-tip="disconnect"></button>
+        </header>
+        <div class="surface">
+          <div id="stage"><canvas id="screen" tabindex="0" data-tip="stream" hidden></canvas></div>
+          <div class="centered" id="message" role="status">
+            <div id="spinner" class="spinner"></div>
+            <i id="failureSign" data-g="warning" hidden></i> <strong id="messageTitle"></strong>
+            <p id="detail"></p>
+            <button id="retry" class="primaryButton" data-text="retry" hidden></button>
+          </div>
+          <button
+            id="tools"
+            class="ib"
+            data-g="sliders"
+            data-tip="controls"
+            aria-expanded="false"
+            aria-controls="control typing"
+          ></button>
+        </div>
+        <div id="control">
+          <button
+            id="keyboard"
+            class="ib"
+            data-g="keyboard"
+            data-tip="keyboard"
+            aria-pressed="false"
+          ></button>
+          <button id="secondary" class="ib" data-g="mouse" data-tip="secondary"></button>
+          <button
+            id="touchMode"
+            class="ib"
+            data-g="touch"
+            data-tip="touchMode"
+            aria-pressed="false"
+            hidden
+          ></button>
+          <button id="toHome" class="ib" data-g="home" data-tip="home" hidden></button>
+          <div class="grow"></div>
+          <button id="less" class="ib" data-tip="less" data-g="minus"></button>
+          <button id="fit" data-tip="fit">100%</button>
+          <button id="more" class="ib" data-tip="moreZoom" data-g="plus"></button>
+          <button id="moreControls" class="ib" data-g="more" data-tip="more"></button>
+        </div>
+        <section id="typing" hidden>
+          <div class="inputBar">
+            <input
+              id="text"
+              type="text"
+              autocapitalize="off"
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="false"
+              enterkeyhint="enter"
+            />
+            <button id="erase" class="ib" data-g="erase" data-tip="erase"></button>
+            <button id="enter" class="ib" data-g="enter" data-tip="enter"></button>
+            <button id="closeKeyboard" class="ib" data-g="close" data-tip="close"></button>
+          </div>
+          <div id="hotkeys"></div>
+        </section>
+        <footer id="footer">
+          <button id="telemetry" aria-expanded="false" aria-controls="stats" data-tip="metrics">
+            <span class="ping" data-g="signal"><b id="rtt">—</b></span
+            ><span class="speed" data-g="stats"><b id="rate">—</b></span>
+            <span class="frames"><b id="fps">—</b></span
+            ><i data-g="up"></i>
+          </button>
+          <div id="stats" hidden></div>
+          <div class="profileWrap">
+            <div id="profiles" class="segments" role="group" data-tip="quality"></div>
+            <div id="tip"></div>
+          </div>
+        </footer>
+      </section>
+      <div id="overlay" hidden>
+        <section
+          id="sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sheetTitle"
+          tabindex="-1"
+        >
+          <header class="sheet-head">
+            <button id="goBack" class="ib" data-tip="back" data-g="back" hidden></button>
+            <h2 id="sheetTitle"></h2>
+            <button id="dismiss" class="ib" data-g="close" data-tip="close"></button>
+          </header>
+          <div id="body"></div>
+        </section>
+      </div>
+      <div id="toast" role="status" hidden></div>
+    </main>
+    <script type="module" src="main.ts"></script>
+  </body>
+</html>
