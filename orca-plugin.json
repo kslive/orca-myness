@@ -3,7 +3,30 @@
   "id": "myness",
   "name": "Myness",
   "version": "2.1.2",
-  "description": "Приложения, симуляторы и экраны подключённых Маков в Orca. Stream apps, simulators and desktops from your paired Macs.",
+  "description": "Try a running simulator build from your phone or tablet. Control a Mac app, window or desktop inside Orca. Requires Myness for macOS.",
+  "license": "GPL-3.0-or-later",
+  "icon": "assets/icon.png",
+  "cover": {
+    "path": "docs/orca-en.webp",
+    "alt": "Myness in Orca showing a Mac's live simulators beside a weather app running on one of them."
+  },
+  "screenshots": [
+    {
+      "path": "docs/panel-en.webp",
+      "alt": "The app library, a picker for three simulator windows on one Mac and a live stream with latency graphs.",
+      "caption": "Pick a Mac, open a running build and check the connection while you test."
+    },
+    {
+      "path": "docs/orca-ru.webp",
+      "alt": "Панель Myness в Orca и демоприложение с прогнозом погоды в симуляторе.",
+      "caption": "Проверь сборку с телефона или планшета, пока она работает на Маке."
+    },
+    {
+      "path": "docs/panel-ru.webp",
+      "alt": "Библиотека приложений, три окна симулятора выбранного Мака и графики задержки.",
+      "caption": "Выбери окно, посмотри задержку и настрой качество трансляции."
+    }
+  ],
   "engines": {
     "orca": ">=1.4.291"
   },

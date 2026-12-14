@@ -6,12 +6,19 @@
 
 Control a Mac app, a running simulator or a whole desktop inside Orca. Start a build on one Mac, then test it from a phone, tablet or another Mac. One stream at a time.
 
-## Start here
+## Install
 
 1. Install **Myness 2.2 or newer** in Applications on the Mac that serves your Orca workspace. Pair your other Macs in Myness. Keep Myness open to include this Mac on mobile.
 2. To include the controller on a phone or tablet, enable **This Mac in Orca** in Myness settings. Allow Screen & System Audio Recording and Accessibility for Myness when macOS asks. No extra app or network listener is required on the controller.
-3. In the plugin folder run `orca plugin check . --json`, then `orca plugin install . --json`. Review the requested access and confirm the exact fingerprint returned by your Orca installation. Use a trusted workspace. The plugin runs a Node worker with your account's privileges.
-4. Open **Myness** in Orca's plugins. Use the same workspace on your phone or tablet.
+3. In **Orca → Settings → Plugins**, look for **Myness** by **kslive** in **Community**. You can also install this release directly from GitHub with the Orca CLI.
+
+```sh
+orca plugin install kslive/orca-myness --ref v2.1.2 --json
+```
+
+Review the publisher, version and access. If Orca asks for approval, use the exact fingerprint in its response. The plugin runs a trusted Node worker as your account to launch the helpers bundled with Myness. Only install it in a workspace you trust.
+
+Open **Myness** in Orca's plugins. Use the same workspace on your phone or tablet. If you already have a folder install (`local.myness`), disable that copy before enabling `kslive.myness` to avoid duplicate panels.
 
 Use Orca 1.4.291 or newer on the controller. For two-finger gestures in iOS Simulator, use Myness 2.2.1 or newer. Android Emulator windows on a remote Mac require Bridge 2.2 or newer and use pointer input.
 
@@ -45,7 +52,7 @@ The controller can share its own windows through Myness while **This Mac in Orca
 
 ## Development
 
-See the [test guide](docs/testing.md) for recovery, gesture and latency checks. Run `python3 -B checks/agent.py` to verify the agent handoff.
+See the [test guide](docs/testing.md) for recovery, gesture and latency checks. Run `python3 -B checks/agent.py` to verify the agent handoff. For a development install, run `orca plugin check . --json` and `orca plugin install . --json` from the plugin folder.
 
 Use Node.js 24, npm and the Orca CLI. Run `npm run check`, `npm run typecheck`, `npm test` and `npm run test:panel -- --install-browsers`. The latter runs synthetic sessions in Chromium and WebKit. Later runs can omit the browser installation flag. Dependencies are resolved outside the plugin directory to avoid shipping development files.
 
