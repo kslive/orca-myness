@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "myness",
   "name": "Myness",
-  "version": "2.1.3",
+  "version": "2.1.4",
   "description": "Try a running simulator build from your phone or tablet. Control a Mac app, window or desktop inside Orca. Requires Myness for macOS.",
   "license": "GPL-3.0-or-later",
   "icon": "assets/icon.png",

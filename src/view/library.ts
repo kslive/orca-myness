@@ -194,7 +194,7 @@ export class Library {
   }
   private startLive(delay = 0) {
     this.stopLive();
-    if (document.hidden || $("library").hidden || !this.mac) return;
+    if (document.hidden || $("library").hidden || !this.mac || this.localPaused) return;
     this.livePoll = window.setTimeout(() => void this.activity(), delay);
   }
   private async activity() {
@@ -225,6 +225,10 @@ export class Library {
       else this.devices();
     } catch (e) {
       if (controller.signal.aborted) return;
+      if (e === "offline" && host === localHost && this.mac?.id === host) {
+        this.pauseLocal(this.mac);
+        return;
+      }
       if (++this.pollFailures >= (temporary(e) ? 4 : 2)) {
         this.liveMacs = [];
         this.devices();
@@ -489,8 +493,8 @@ export class Library {
     const zero = code === "noMacs";
     message(
       $("empty"),
-      zero ? "stack" : "warning",
-      zero ? t("noMacs") : t("error"),
+      zero ? "stack" : this.localPaused ? "laptop" : "warning",
+      zero ? t("noMacs") : this.localPaused ? t("localPaused") : t("error"),
       zero ? t("pairHint") : connectionText(code, this.mac?.id),
       t("retry"),
       () => this.refresh(),
@@ -512,18 +516,76 @@ export class Library {
         scroll: $("scroll").scrollTop,
       });
   }
+  private get localPaused() {
+    return this.mac?.id === localHost && !this.mac.nearby && this.lastError === "offline";
+  }
+  private pauseLocal(mac: Mac) {
+    // The local service goes away on sleep. Keep the selection, never an old
+    // window or a pending action. Only a fresh catalog may restore the tiles.
+    const already = this.localPaused;
+    ++this.updateId;
+    this.fetching?.abort();
+    this.stopLive();
+    this.stopOperation();
+    this.mac = mac;
+    mac.nearby = false;
+    if (already) {
+      this.header();
+    } else {
+      this.save();
+      if (this.chooser?.shown()) this.sheet.close();
+      this.current = undefined;
+      this.cached.delete(localHost);
+      this.liveMacs = [];
+      this.art.reset("");
+      this.art.forget(localHost);
+      this.devices();
+      $("catalog").replaceChildren();
+      this.problem("offline");
+    }
+    this.schedule();
+  }
+  private async checkLocal() {
+    // Check just the controller while waiting. A remote discovery sweep on
+    // each retry wastes power and can also cause the header to flicker.
+    const turn = this.updateId;
+    try {
+      await get("live", { host: localHost });
+    } catch (e) {
+      if (turn !== this.updateId) return;
+      if (e === "offline" || temporary(e)) {
+        this.schedule();
+        return;
+      }
+    }
+    if (turn !== this.updateId || !this.localPaused) return;
+    if (document.hidden || $("library").hidden || this.sheet.open) this.schedule();
+    else void this.refresh();
+  }
   async refresh() {
     const turn = ++this.updateId;
-    this.loadingState(true);
+    if (!this.localPaused) this.loadingState(true);
     try {
       const data = await get("hosts", null);
       if (turn !== this.updateId) return;
       // A Mac must not present its own desktop back into itself. The
       // phone/tablet frame uses the same worker but renders on a different device.
+      const allowLocal = location.protocol !== "orca-plugin-frame:";
       this.all = data.hosts
-        .filter((m) => m.id !== localHost || location.protocol !== "orca-plugin-frame:")
+        .filter((m) => m.id !== localHost || allowLocal)
         .map((m) => (m.id === localHost ? { ...m, name: t("thisMac") } : m))
         .sort((a, b) => Number(a.id === localHost) - Number(b.id === localHost));
+      // A saved mobile selection is also meaningful on a cold launch
+      // while the controller is locked. Never infer a different build Mac.
+      const keepLocal = allowLocal && (this.mac?.id ?? prefs.host) === localHost;
+      if (keepLocal && !this.all.some((m) => m.id === localHost)) {
+        this.all.push({
+          id: localHost,
+          name: t("thisMac"),
+          nearby: false,
+          kind: this.mac?.kind ?? "monitor",
+        });
+      }
       for (const h of this.cached.keys())
         if (!this.all.some((m) => m.id === h)) {
           this.cached.delete(h);
@@ -538,6 +600,10 @@ export class Library {
       if (!mac) {
         this.current = this.mac = undefined;
         this.problem("noMacs");
+        return;
+      }
+      if (mac.id === localHost && !mac.nearby) {
+        this.pauseLocal(mac);
         return;
       }
       await this.choose(mac, true);
@@ -566,15 +632,22 @@ export class Library {
           this.schedule();
           return;
         }
-        void this.refresh();
+        if (this.localPaused) void this.checkLocal();
+        else void this.refresh();
       },
-      this.retrying ? 550 * 2 ** (this.retries - 1) : this.current ? 35000 : 18000,
+      this.localPaused
+        ? 5000
+        : this.retrying
+          ? 550 * 2 ** (this.retries - 1)
+          : this.current ? 35000 : 18000,
     );
   }
   private async choose(mac: Mac, force = false) {
     this.retrying = false;
     const same = mac.id === this.mac?.id;
     if (same && !force && (this.busy || this.current)) return;
+    if (same && this.localPaused && !mac.nearby) return this.refresh();
+    if (same && !this.current) this.art.reset(mac.id);
     if (!same) {
       this.save();
       this.stopOperation();
@@ -627,6 +700,10 @@ export class Library {
       } else if ($("catalog").querySelector(".placeholder")) this.render(true);
     } catch (e) {
       if (turn === this.updateId && !ctrl.signal.aborted && !this.recovering(e)) {
+        if (e === "offline" && mac.id === localHost) {
+          this.pauseLocal(mac);
+          return;
+        }
         if (e === "offline") mac.nearby = false;
         this.current = undefined;
         this.cached.delete(mac.id);

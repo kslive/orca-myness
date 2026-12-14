@@ -13,7 +13,7 @@ Control a Mac app, a running simulator or a whole desktop inside Orca. Start a b
 3. In **Orca → Settings → Plugins**, look for **Myness** by **kslive** in **Community**. You can also install this release directly from GitHub with the Orca CLI.
 
 ```sh
-orca plugin install kslive/orca-myness --ref v2.1.3 --json
+orca plugin install kslive/orca-myness --ref v2.1.4 --json
 ```
 
 Review the publisher, version and access. If Orca asks for approval, use the exact fingerprint in its response. The plugin runs a trusted Node worker as your account to launch the helpers bundled with Myness. Only install it in a workspace you trust.
@@ -54,7 +54,9 @@ Orca stores the panel language, selected Mac, view, quality, animation preferenc
 
 The controller Mac talks to paired Bridges on its local network. The phone or tablet talks to that Mac through Orca. A paired mobile client may also reach the controller remotely if its Orca connection allows a relay. For LAN-only use, restrict the mobile connection in Orca as well. Myness never needs a port forwarded from your router.
 
-The controller can share its own windows through Myness while **This Mac in Orca** is enabled. Locking this Mac pauses local sharing. Pair only devices that you trust with access to your windows and input. To disconnect a lost mobile client, revoke its pairing in Orca.
+The controller can share its own windows through Myness while **This Mac in Orca** is enabled. Locking this Mac pauses local sharing. If **This Mac** is selected on your phone or tablet, the panel keeps that selection until you choose another Mac. After you unlock, the list of windows refreshes automatically. Tap a window to resume viewing it.
+
+Pair only devices that you trust with access to your windows and input. To disconnect a lost mobile client, revoke its pairing in Orca.
 
 ## Development
 

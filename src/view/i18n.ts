@@ -11,9 +11,10 @@ const words = {
     "На основном Маке открой «Конфиденциальность и безопасность». Разреши Myness запись экрана и универсальный доступ.",
     "On the main Mac, open Privacy & Security. Allow screen recording and Accessibility for Myness.",
   ],
+  localPaused: ["Этот Mac пока недоступен", "This Mac is unavailable"],
   localOffline: [
-    "Открой Myness на основном Маке и включи «Этот Mac в Orca».",
-    "Open Myness on your main Mac and enable “This Mac in Orca”.",
+    "Разблокируй основной Mac и проверь, что в Myness включён «Этот Mac в Orca».",
+    "Unlock your main Mac and make sure “This Mac in Orca” is enabled in Myness.",
   ],
   staged: ["Свёрнуто", "Hidden"],
   restoring: ["Возвращаю окно…", "Restoring window…"],

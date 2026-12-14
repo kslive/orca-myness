@@ -20,6 +20,13 @@ const html = read(v + "index.html", "utf8").replace('type="module" src="main.ts"
 const mock = read("checks/sample.js", "utf8");
 const { version } = JSON.parse(read("orca-plugin.json", "utf8"));
 assert.equal(JSON.parse(read("package.json", "utf8")).version, version);
+const lock = JSON.parse(read("package-lock.json", "utf8"));
+assert.equal(lock.version, version);
+assert.equal(lock.packages[""].version, version);
+for (const doc of ["README.md", "README.ru.md"]) {
+  const ref = read(doc, "utf8").match(/orca plugin install kslive\/orca-myness --ref v(\S+)/);
+  assert.equal(ref?.[1], version, doc);
+}
 const browserFor = (engine) => (engine === "webkit" ? webkit : chromium).launch({ headless: true });
 async function make(browser, width = 404, height = 896, lang = "ru", options = {}) {
   const page = await browser.newPage({
@@ -231,6 +238,73 @@ async function androidPanel(lang, x, y) {
   } finally {
     await p.close();
   }
+}
+
+async function localSleep(lang) {
+  const p = await make(b, 398, 861, lang, { touch: true, before: `
+    test.prefs["panel.v2"] = { host: "local" };
+    test.asleep = true;
+    const run = orca.plugin.request;
+    orca.plugin.request = async (op, arg, options) => {
+      if (test.asleep && op === "library.hosts")
+        return {ok:true, data:{hosts:test.hosts.filter(h => h.id !== "local")}};
+      if (test.asleep && arg?.host === "local") {
+        if (op === "library.live" && test.stall) {
+          await new Promise(resolve => { test.release = resolve; });
+          return run(op, arg, options);
+        }
+        return {ok:false, error:"offline"};
+      }
+      return run(op, arg, options);
+    };` });
+  const selected = p.locator('#hosts [aria-pressed="true"]');
+  try {
+    await selected.waitFor();
+    assert.equal(await selected.getAttribute("data-host"), "local");
+    await p.waitForSelector("#empty");
+    assert((await p.locator("#empty").textContent()).includes(lang === "ru" ? "Разблокируй" : "Unlock"));
+    assert.equal(await p.locator("#home").isVisible(), false);
+    assert(!await p.evaluate(() => test.calls.some(([, arg]) => arg?.host && arg.host !== "local")));
+    await p.evaluate(() => {
+      test.devices = [[],[],[],[{
+        id: "w" + "9".padStart(32, "0"), app: "org.android.emulator.window",
+        title: "Android Emulator - Test:5554", width: 400, height: 900, visible: true,
+      }]];
+      test.asleep = false;
+    });
+    await p.waitForSelector("#devices .liveDevice", { timeout: 10000 });
+    assert.equal(await selected.getAttribute("data-host"), "local");
+    assert.equal(await p.locator("#devices .liveDevice").count(), 1);
+    assert.equal(await p.locator("#devices .liveDevice strong").textContent(), "Test:5554");
+    // Disappearing while selected must revoke stale targets immediately.
+    await p.evaluate(() => { test.asleep = true; });
+    if (lang === "en") await p.tap("#refresh");
+    await p.waitForSelector("#empty", { timeout: 8000 });
+    assert.equal(await selected.getAttribute("data-host"), "local");
+    assert.equal(await p.locator("#devices .liveDevice").count(), 0);
+    assert.equal(await p.locator("#catalog").textContent(), "");
+    assert.equal(await p.evaluate(() => test.prefs["panel.v2"].host), "local");
+    assert(!await p.evaluate(() => test.calls.some(([op]) => /screen\.open|library\.launch/.test(op))));
+    // A reply from the controller can arrive after a manual switch.
+    if (lang === "ru") {
+      await p.evaluate(() => { test.stall = true; });
+      await p.waitForFunction(() => !!test.release, undefined, { timeout: 8500 });
+    }
+    const choice = p.locator('#hosts .host').first();
+    const id = await choice.getAttribute("data-host");
+    assert.notEqual(id, "local");
+    await choice.tap();
+    await p.waitForSelector("#home");
+    await p.evaluate(() => {
+      test.asleep = false;
+      test.release?.();
+    });
+    await p.tap("#refresh");
+    await p.waitForSelector('#hosts [data-host="local"]:not(.away)');
+    assert.equal(await selected.getAttribute("data-host"), id);
+    assert.deepEqual(p.errors, []);
+    console.log("PASS selected local host through sleep, wake and manual switch", lang);
+  } finally { await p.close(); }
 }
 
 async function recovery() {
@@ -471,7 +545,7 @@ try {
       [1300, 974, "en"],
     ]
       .map(g)
-      .concat(recovery(), bridgeDrop(), androidPanel("ru", 494, 973), androidPanel("en", 376, 820)),
+      .concat(recovery(), bridgeDrop(), localSleep("en"), localSleep("ru"), androidPanel("ru", 494, 973), androidPanel("en", 376, 820)),
   );
   for (const r of results)
     if (r.status === "rejected") {

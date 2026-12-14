@@ -27,7 +27,8 @@ Use a demo workspace and a test app with no personal content. Open two different
 | Restart a device | Reuse the old title with a new window ID. The old session should end and offer to return to the library. It must not open another device. |
 | Pinch, rotate and pan in Touch mode | In iOS Simulator, verify two contact points in the running app. A third finger or a cancelled gesture must release held input. Zoom mode changes the local view. |
 | Switch to full screen and back | Keep one stream and one input target. Check portrait, landscape, a split pane and a folded or unfolded phone. |
-| Lock the controller | Sharing its own desktop stops. A paired remote Mac can still work if the Orca host stays awake and connected. |
+| Lock the controller with **This Mac** selected on mobile | Sharing pauses. Local targets disappear and the selection stays on **This Mac**. Reopening the panel keeps that selection. |
+| Unlock the controller | The list refreshes without opening a stream. If you switched to another Mac while waiting, that selection stays active even if a pending request completes late. |
 | Interrupt a stream | While reconnecting, avoid sending input. Confirm that the viewer only retries the same window and never relaunches an app or repeats a close, tap or drag. |
 | Recover another mobile session | A second panel must receive neither the owner's video packets nor control of its stream. |
 | Lose the controller inventory | An incomplete snapshot triggers a read on the selected paired Mac. An explicit empty device list stays empty. |
